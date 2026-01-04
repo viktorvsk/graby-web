@@ -1,0 +1,10 @@
+.git
+.gitignore
+README.md
+.env
+.env.local
+*.log
+.idea
+.vscode
+.DS_Store
+
