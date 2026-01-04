@@ -134,5 +134,158 @@ HTML;
 
         $this->extractor->extract('   ');
     }
+
+    public function testExtractFromHtmlFragment(): void
+    {
+        $html = '<div><h1>Article Title</h1><p>This is article content with enough text for extraction.</p><p>More content here to make it substantial.</p></div>';
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML fragment');
+    }
+
+    public function testExtractFromHtmlMissingDoctype(): void
+    {
+        $html = <<<'HTML'
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Title</title>
+</head>
+<body>
+    <article>
+        <h1>Test Title</h1>
+        <p>Article content with sufficient text for extraction to work properly.</p>
+        <p>Additional paragraph for content extraction.</p>
+    </article>
+</body>
+</html>
+HTML;
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML without DOCTYPE');
+    }
+
+    public function testExtractFromHtmlMissingHtmlTag(): void
+    {
+        $html = <<<'HTML'
+<head>
+    <meta charset="UTF-8">
+    <title>Test Title</title>
+</head>
+<body>
+    <article>
+        <h1>Test Title</h1>
+        <p>Article content with enough text for extraction.</p>
+    </article>
+</body>
+HTML;
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML without html tag');
+    }
+
+    public function testExtractFromHtmlMissingLanguageAttribute(): void
+    {
+        $html = <<<'HTML'
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test Title</title>
+</head>
+<body>
+    <article>
+        <h1>Test Title</h1>
+        <p>Article content with sufficient text for extraction algorithms.</p>
+        <p>More content to ensure proper extraction.</p>
+    </article>
+</body>
+</html>
+HTML;
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML without lang attribute');
+    }
+
+    public function testExtractFromHtmlMissingCharset(): void
+    {
+        $html = <<<'HTML'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Test Title</title>
+</head>
+<body>
+    <article>
+        <h1>Test Title</h1>
+        <p>Article content with enough text for extraction to work.</p>
+        <p>Additional paragraph for content.</p>
+    </article>
+</body>
+</html>
+HTML;
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML without charset meta tag');
+    }
+
+    public function testExtractFromHtmlMalformedUnclosedTags(): void
+    {
+        $html = '<div><h1>Article Title<p>Content with unclosed paragraph tag<div>More content</div>';
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from malformed HTML with unclosed tags');
+    }
+
+    public function testExtractFromPlainText(): void
+    {
+        $html = 'This is plain text that should be treated as HTML content. It has enough text for extraction to work properly.';
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from plain text');
+    }
+
+    public function testExtractFromHtmlFragmentWithParagraph(): void
+    {
+        $html = '<p>This is a paragraph fragment with enough text content for extraction algorithms to identify and extract it properly.</p><p>Another paragraph to provide more context.</p>';
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from paragraph fragment');
+    }
+
+    public function testExtractFromHtmlMissingHeadAndBody(): void
+    {
+        $html = '<!DOCTYPE html><html lang="en"><article><h1>Title</h1><p>Content with sufficient text for extraction.</p></article></html>';
+
+        $response = $this->extractor->extract($html);
+
+        $this->assertInstanceOf(ExtractionResponse::class, $response);
+        $result = $response->toArray();
+        $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML missing head and body tags');
+    }
 }
 
