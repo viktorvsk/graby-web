@@ -7,4 +7,9 @@ README.md
 .idea
 .vscode
 .DS_Store
-
+/vendor/
+/tests/
+phpunit.xml
+.phpstan/
+.php-cs-fixer.cache
+.phpunit.cache/
