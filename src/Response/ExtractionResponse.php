@@ -1,7 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace GrabyHttp\Response;
 
+/**
+ * Response object representing extracted content from a URL or HTML.
+ */
 class ExtractionResponse
 {
     private string $url;
@@ -12,6 +17,15 @@ class ExtractionResponse
     private string $authors;
     private string $originUrl;
 
+    /**
+     * @param string $url The URL of the extracted content
+     * @param string $title The title of the extracted content
+     * @param string $content The HTML content of the extracted article
+     * @param string $language The language code of the content
+     * @param string $publishedAt ISO 8601 formatted publication date
+     * @param string $authors Comma-separated list of authors
+     * @param string $originUrl The original URL that was processed
+     */
     public function __construct(
         string $url = '',
         string $title = '',
@@ -30,6 +44,13 @@ class ExtractionResponse
         $this->originUrl = $originUrl;
     }
 
+    /**
+     * Create an ExtractionResponse from a Graby result array.
+     *
+     * @param array<string, mixed> $grabyResult The result array from Graby
+     * @param string|null $originalUrl The original URL that was processed
+     * @return self
+     */
     public static function fromGrabyResult(array $grabyResult, ?string $originalUrl = null): self
     {
         $url = '';
@@ -38,12 +59,12 @@ class ExtractionResponse
         } elseif (isset($grabyResult['html']['url'])) {
             $url = is_string($grabyResult['html']['url']) ? $grabyResult['html']['url'] : '';
         }
-        
+
         $title = '';
         if (isset($grabyResult['title'])) {
             $title = is_string($grabyResult['title']) ? $grabyResult['title'] : '';
         }
-        
+
         $content = '';
         if (isset($grabyResult['html'])) {
             if (is_string($grabyResult['html'])) {
@@ -55,22 +76,22 @@ class ExtractionResponse
                 }
             }
         }
-        
+
         $language = '';
         if (isset($grabyResult['language'])) {
             $language = is_string($grabyResult['language']) ? $grabyResult['language'] : '';
         }
-        
+
         $date = $grabyResult['date'] ?? null;
         $publishedAt = '';
-        
+
         if ($date !== null && $date !== '') {
             if (is_numeric($date)) {
                 $timestamp = (int) $date;
                 if ($timestamp > 0) {
                     $publishedAt = date('c', $timestamp);
                 }
-            } elseif (is_string($date) && !empty($date)) {
+            } elseif (is_string($date) && ! empty($date)) {
                 try {
                     $dateTime = new \DateTime($date);
                     $publishedAt = $dateTime->format('c');
@@ -81,24 +102,24 @@ class ExtractionResponse
                 $publishedAt = $date->format('c');
             }
         }
-        
+
         $authors = '';
         if (isset($grabyResult['authors'])) {
             if (is_array($grabyResult['authors'])) {
-                $filtered = array_filter($grabyResult['authors'], function($author) {
-                    return is_string($author) && !empty(trim($author));
+                $filtered = array_filter($grabyResult['authors'], function ($author): bool {
+                    return is_string($author) && ! empty(trim($author));
                 });
                 $authors = implode(', ', $filtered);
-            } elseif (is_string($grabyResult['authors']) && !empty(trim($grabyResult['authors']))) {
+            } elseif (is_string($grabyResult['authors']) && ! empty(trim($grabyResult['authors']))) {
                 $authors = $grabyResult['authors'];
             }
         }
-        
+
         $originUrl = $originalUrl ?? $url;
         if (empty($originUrl)) {
             $originUrl = '';
         }
-        
+
         return new self(
             $url,
             $title,
@@ -110,6 +131,11 @@ class ExtractionResponse
         );
     }
 
+    /**
+     * Convert the response to an array.
+     *
+     * @return array<string, string>
+     */
     public function toArray(): array
     {
         return [
@@ -123,9 +149,15 @@ class ExtractionResponse
         ];
     }
 
+    /**
+     * Convert the response to JSON string.
+     *
+     * @return string JSON encoded response
+     */
     public function toJson(): string
     {
-        return json_encode($this->toArray(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $json = json_encode($this->toArray(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return $json !== false ? $json : '{}';
     }
 }
-

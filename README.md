@@ -159,6 +159,46 @@ The server is optimized for I/O-bound operations with:
 - Slim Framework 4: Minimal PSR-compliant framework
 - Monolog: Logging
 
+## Code Quality
+
+This project uses several tools to maintain code quality:
+
+### PHPStan
+
+Static analysis tool for finding bugs in code without running it.
+
+```bash
+vendor/bin/phpstan analyse
+```
+
+Configuration: `.phpstan.neon` (Level 8 - strictest)
+
+### PHP-CS-Fixer
+
+Automatically fixes code style issues to follow PSR-12 standards.
+
+```bash
+vendor/bin/php-cs-fixer fix
+```
+
+Configuration: `.php-cs-fixer.php`
+
+### Running All Quality Checks
+
+```bash
+# Install dependencies
+composer install
+
+# Run static analysis
+vendor/bin/phpstan analyse
+
+# Fix code style
+vendor/bin/php-cs-fixer fix
+
+# Run tests
+vendor/bin/phpunit
+```
+
 ## License
 
 This project is provided as-is for internal use.

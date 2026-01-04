@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace GrabyHttp\Tests\Extractor;
 
 use Graby\Graby;
@@ -288,4 +290,3 @@ HTML;
         $this->assertNotEmpty($result['content'], 'Content should be extracted from HTML missing head and body tags');
     }
 }
-

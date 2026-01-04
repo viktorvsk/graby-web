@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Graby\Graby;
@@ -22,7 +24,7 @@ $displayErrorDetails = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 
-$errorMiddleware = $app->addErrorMiddleware(!$displayErrorDetails, true, true);
+$errorMiddleware = $app->addErrorMiddleware(! $displayErrorDetails, true, true);
 $errorHandler = $errorMiddleware->getDefaultErrorHandler();
 $errorHandler->forceContentType('application/json');
 
@@ -43,6 +45,7 @@ $htmlExtractor = new HtmlExtractor($graby, $logger);
 
 $app->get('/health', function (Request $request, Response $response) {
     $response->getBody()->write(json_encode(['status' => 'ok']));
+
     return $response->withHeader('Content-Type', 'application/json');
 });
 
@@ -52,8 +55,9 @@ $app->get('/extract_from_url', function (Request $request, Response $response) u
 
     if (empty($url)) {
         $response->getBody()->write(json_encode([
-            'error' => 'Bad Request: URL parameter is required'
+            'error' => 'Bad Request: URL parameter is required',
         ]));
+
         return $response
             ->withStatus(400)
             ->withHeader('Content-Type', 'application/json');
@@ -66,36 +70,13 @@ $app->get('/extract_from_url', function (Request $request, Response $response) u
 });
 
 $app->post('/extract_from_html', function (Request $request, Response $response) use ($htmlExtractor) {
-    $contentType = $request->getHeaderLine('Content-Type');
-    $html = '';
-
-    if (strpos($contentType, 'application/json') !== false) {
-        $body = $request->getBody()->getContents();
-        $parsedBody = json_decode($body, true);
-        
-        if (json_last_error() === JSON_ERROR_NONE && is_array($parsedBody)) {
-            $html = $parsedBody['html'] ?? '';
-        } else {
-            $html = $body;
-        }
-    } elseif (strpos($contentType, 'application/x-www-form-urlencoded') !== false) {
-        $parsedBody = $request->getParsedBody();
-        $html = is_array($parsedBody) ? ($parsedBody['html'] ?? '') : '';
-    } else {
-        $body = $request->getBody()->getContents();
-        $parsedBody = json_decode($body, true);
-        
-        if (json_last_error() === JSON_ERROR_NONE && is_array($parsedBody) && isset($parsedBody['html'])) {
-            $html = $parsedBody['html'];
-        } else {
-            $html = $body;
-        }
-    }
+    $html = extractHtmlFromRequest($request);
 
     if (empty($html)) {
         $response->getBody()->write(json_encode([
-            'error' => 'Bad Request: HTML parameter is required'
+            'error' => 'Bad Request: HTML parameter is required',
         ]));
+
         return $response
             ->withStatus(400)
             ->withHeader('Content-Type', 'application/json');
@@ -107,5 +88,41 @@ $app->post('/extract_from_html', function (Request $request, Response $response)
     return $response->withHeader('Content-Type', 'application/json');
 });
 
-$app->run();
+/**
+ * Extract HTML content from request body.
+ *
+ * @param Request $request The request object
+ * @return string The HTML content or empty string
+ */
+function extractHtmlFromRequest(Request $request): string
+{
+    $contentType = $request->getHeaderLine('Content-Type');
 
+    if (str_contains($contentType, 'application/json')) {
+        $body = $request->getBody()->getContents();
+        $parsedBody = json_decode($body, true);
+
+        if (json_last_error() === JSON_ERROR_NONE && is_array($parsedBody)) {
+            return (string) ($parsedBody['html'] ?? '');
+        }
+
+        return $body;
+    }
+
+    if (str_contains($contentType, 'application/x-www-form-urlencoded')) {
+        $parsedBody = $request->getParsedBody();
+
+        return is_array($parsedBody) ? (string) ($parsedBody['html'] ?? '') : '';
+    }
+
+    $body = $request->getBody()->getContents();
+    $parsedBody = json_decode($body, true);
+
+    if (json_last_error() === JSON_ERROR_NONE && is_array($parsedBody) && isset($parsedBody['html'])) {
+        return (string) $parsedBody['html'];
+    }
+
+    return $body;
+}
+
+$app->run();

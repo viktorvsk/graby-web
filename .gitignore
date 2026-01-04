@@ -7,3 +7,9 @@ composer.lock
 .env.local
 .DS_Store
 
+# PHPStan
+.phpstan/
+
+# PHP-CS-Fixer
+.php-cs-fixer.cache
+
