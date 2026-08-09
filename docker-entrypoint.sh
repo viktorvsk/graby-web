@@ -21,19 +21,15 @@ if [ ! -f /usr/local/etc/php-fpm.d/www.conf ]; then
     exit 1
 fi
 
-# Runtime mounts used by read-only deployments start empty. Recreate the
-# Nginx state tree without requiring writable host paths.
+# Runtime mounts used by read-only deployments start empty. Recreate only the
+# writable Nginx temporary tree; the rest of /var/lib/nginx stays read-only.
 mkdir -p \
-    /var/lib/nginx/logs \
     /var/lib/nginx/tmp/client_body \
     /var/lib/nginx/tmp/fastcgi \
     /var/lib/nginx/tmp/proxy \
     /var/lib/nginx/tmp/scgi \
     /var/lib/nginx/tmp/uwsgi
-touch /var/lib/nginx/logs/error.log
-chown -R nginx:nginx /var/lib/nginx
-chown root:nginx /var/lib/nginx/logs/error.log
-chmod 0664 /var/lib/nginx/logs/error.log
+chown -R nginx:nginx /var/lib/nginx/tmp
 
 php-fpm -D
 
