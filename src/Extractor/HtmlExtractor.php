@@ -172,10 +172,16 @@ class HtmlExtractor
             return '';
         }
 
-        $text = html_entity_decode($root->textContent, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = preg_replace('/[\p{Z}\s]+/u', ' ', $text);
+        $parts = [];
+        foreach ($xpath->query('.//text()', $root) ?: [] as $node) {
+            $value = html_entity_decode($node->nodeValue ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $value = preg_replace('/[\p{Z}\s]+/u', ' ', $value);
+            if ($value !== null && trim($value) !== '') {
+                $parts[] = trim($value);
+            }
+        }
 
-        return $text !== null ? trim($text) : '';
+        return implode(' ', $parts);
     }
 
     /**

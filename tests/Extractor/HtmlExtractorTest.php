@@ -111,6 +111,15 @@ HTML;
         $this->assertStringNotContainsString('secretScript', $result['full_page_text']);
     }
 
+    public function testVisibleTextSeparatesAdjacentElements(): void
+    {
+        $html = '<html><body><article><h1>Open roles</h1><p>Platform Engineer</p><p>Product Designer</p></article></body></html>';
+
+        $result = $this->extractor->extract($html)->toArray();
+
+        $this->assertStringContainsString('Open roles Platform Engineer Product Designer', $result['full_page_text']);
+    }
+
     public function testExtractFromHtmlWithMinimalContent(): void
     {
         $html = <<<'HTML'
