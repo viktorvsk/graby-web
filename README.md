@@ -81,6 +81,12 @@ docker compose up --build
 
 The server will be available at `http://localhost:8080`
 
+The entrypoint recreates Nginx runtime directories when `/var/lib/nginx` is a
+tmpfs, so the image supports read-only-root deployments. Such deployments must
+grant the entrypoint the minimal `CHOWN`, `SETUID`, `SETGID`, and
+`NET_BIND_SERVICE` capabilities needed before Nginx and PHP-FPM drop to the
+unprivileged `nginx` account.
+
 ### Manual Installation
 
 1. Install dependencies:
