@@ -42,7 +42,7 @@ class HtmlExtractor
      * @throws InvalidHtmlException When HTML is invalid or empty
      * @throws ExtractionException When extraction fails
      */
-    public function extract(string $html): ExtractionResponse
+    public function extract(string $html, ?string $sourceUrl = null): ExtractionResponse
     {
         if (empty(trim($html))) {
             throw new InvalidHtmlException('HTML parameter is required');
@@ -74,7 +74,7 @@ class HtmlExtractor
 
             $html = $this->normalizeHtml($html);
 
-            $url = 'http://example.com';
+            $url = $this->sourceUrl($sourceUrl);
             $extractor = $this->getExtractorViaReflection();
             $processResult = $this->processExtractor($extractor, $html, $url);
             $extractionData = $this->invokeExtractorMethods($extractor);
@@ -84,9 +84,12 @@ class HtmlExtractor
                 'url' => $url,
                 'title' => $extractionData['title'] ?? '',
                 'html' => $extractedHtml,
+                'text' => $this->visibleText($extractedHtml),
+                'full_page_text' => $this->visibleText($html),
                 'language' => $extractionData['language'] ?? '',
                 'date' => $extractionData['date'],
                 'authors' => $extractionData['authors'] ?? [],
+                'extractor_version' => $this->extractorVersion(),
             ];
 
             if (is_string($result['authors'])) {
@@ -111,6 +114,68 @@ class HtmlExtractor
 
             throw new ExtractionException('Failed to extract content from HTML: ' . $e->getMessage(), 0, $e);
         }
+    }
+
+    private function extractorVersion(): string
+    {
+        $version = getenv('GRABY_WEB_VERSION');
+
+        return false !== $version ? $version : (string) ($_ENV['GRABY_WEB_VERSION'] ?? 'dev');
+    }
+
+    private function sourceUrl(?string $sourceUrl): string
+    {
+        if ($sourceUrl === null || trim($sourceUrl) === '') {
+            return 'http://example.com';
+        }
+
+        $url = trim($sourceUrl);
+        $parts = parse_url($url);
+        if (
+            $parts === false
+            || ! isset($parts['scheme'], $parts['host'])
+            || ! in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true)
+            || isset($parts['user'])
+            || isset($parts['pass'])
+        ) {
+            throw new InvalidHtmlException('Source URL must be credential-free HTTP(S)');
+        }
+
+        return $url;
+    }
+
+    private function visibleText(string $html): string
+    {
+        if (trim($html) === '') {
+            return '';
+        }
+
+        $dom = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadHTML(
+            '<?xml encoding="UTF-8">' . $html,
+            LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        if (! $loaded) {
+            return '';
+        }
+
+        $xpath = new \DOMXPath($dom);
+        foreach ($xpath->query('//script|//style|//noscript|//template|//svg') ?: [] as $node) {
+            $node->parentNode?->removeChild($node);
+        }
+
+        $root = $dom->getElementsByTagName('body')->item(0) ?? $dom->documentElement;
+        if ($root === null) {
+            return '';
+        }
+
+        $text = html_entity_decode($root->textContent, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace('/[\p{Z}\s]+/u', ' ', $text);
+
+        return $text !== null ? trim($text) : '';
     }
 
     /**

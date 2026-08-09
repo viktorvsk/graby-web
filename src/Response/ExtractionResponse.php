@@ -16,6 +16,9 @@ class ExtractionResponse
     private string $publishedAt;
     private string $authors;
     private string $originUrl;
+    private string $text;
+    private string $fullPageText;
+    private string $extractorVersion;
 
     /**
      * @param string $url The URL of the extracted content
@@ -33,7 +36,10 @@ class ExtractionResponse
         string $language = '',
         string $publishedAt = '',
         string $authors = '',
-        string $originUrl = ''
+        string $originUrl = '',
+        string $text = '',
+        string $fullPageText = '',
+        string $extractorVersion = 'dev'
     ) {
         $this->url = $url;
         $this->title = $title;
@@ -42,6 +48,9 @@ class ExtractionResponse
         $this->publishedAt = $publishedAt;
         $this->authors = $authors;
         $this->originUrl = $originUrl;
+        $this->text = $text;
+        $this->fullPageText = $fullPageText;
+        $this->extractorVersion = $extractorVersion;
     }
 
     /**
@@ -120,6 +129,14 @@ class ExtractionResponse
             $originUrl = '';
         }
 
+        $text = is_string($grabyResult['text'] ?? null) ? $grabyResult['text'] : '';
+        $fullPageText = is_string($grabyResult['full_page_text'] ?? null)
+            ? $grabyResult['full_page_text']
+            : '';
+        $extractorVersion = is_string($grabyResult['extractor_version'] ?? null)
+            ? $grabyResult['extractor_version']
+            : 'dev';
+
         return new self(
             $url,
             $title,
@@ -127,7 +144,10 @@ class ExtractionResponse
             $language,
             $publishedAt,
             $authors,
-            $originUrl
+            $originUrl,
+            $text,
+            $fullPageText,
+            $extractorVersion
         );
     }
 
@@ -146,6 +166,9 @@ class ExtractionResponse
             'published_at' => $this->publishedAt,
             'authors' => $this->authors,
             'origin_url' => $this->originUrl,
+            'text' => $this->text,
+            'full_page_text' => $this->fullPageText,
+            'extractor_version' => $this->extractorVersion,
         ];
     }
 

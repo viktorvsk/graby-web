@@ -10,6 +10,8 @@ services:
       - "8080:80"
     environment:
       - DISPLAY_ERROR_DETAILS=false
+      - ALLOW_REMOTE_FETCH=true
+      - GRABY_WEB_VERSION=dev
     volumes:
       - ./public:/var/www/html/public:ro
       - ./src:/var/www/html/src:ro
@@ -26,5 +28,4 @@ services:
 networks:
   graby-network:
     driver: bridge
-
 

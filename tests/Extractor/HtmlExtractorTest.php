@@ -74,6 +74,9 @@ HTML;
         $this->assertArrayHasKey('published_at', $result);
         $this->assertArrayHasKey('authors', $result);
         $this->assertArrayHasKey('origin_url', $result);
+        $this->assertArrayHasKey('text', $result);
+        $this->assertArrayHasKey('full_page_text', $result);
+        $this->assertArrayHasKey('extractor_version', $result);
 
         $this->assertIsString($result['url']);
         $this->assertIsString($result['title']);
@@ -84,6 +87,28 @@ HTML;
         $this->assertIsString($result['origin_url']);
 
         $this->assertNotEmpty($result['content'], 'Content should not be empty');
+        $this->assertStringContainsString('first paragraph', $result['text']);
+        $this->assertStringContainsString('second paragraph', $result['full_page_text']);
+    }
+
+    public function testSourceUrlProvidesExtractionContextWithoutFetching(): void
+    {
+        $html = '<html><body><article><p>Local supplied article content with enough words to extract safely.</p></article></body></html>';
+
+        $result = $this->extractor->extract($html, 'https://tenant.example/jobs?team=eng')->toArray();
+
+        $this->assertSame('https://tenant.example/jobs?team=eng', $result['url']);
+        $this->assertSame('https://tenant.example/jobs?team=eng', $result['origin_url']);
+    }
+
+    public function testFullPageTextOmitsNonVisibleContent(): void
+    {
+        $html = '<html><body><script>secretScript()</script><style>.hidden{}</style><main>Visible role list</main></body></html>';
+
+        $result = $this->extractor->extract($html)->toArray();
+
+        $this->assertStringContainsString('Visible role list', $result['full_page_text']);
+        $this->assertStringNotContainsString('secretScript', $result['full_page_text']);
     }
 
     public function testExtractFromHtmlWithMinimalContent(): void

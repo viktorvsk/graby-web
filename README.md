@@ -45,16 +45,19 @@ Extract content from raw HTML.
 - JSON: `{"html": "<html>...</html>"}`
 - Form-encoded: `html=<html>...</html>`
 - Raw HTML: Direct HTML content in body
+- Optional source context: `X-Source-URL: https://example.com/article` (used for site rules and metadata; never fetched by this endpoint)
 
 **Example:**
 ```bash
 curl -X POST http://localhost:8080/extract_from_html \
   -H "Content-Type: application/json" \
+  -H "X-Source-URL: https://example.com/article" \
   -d '{"html": "<html><body><h1>Title</h1><p>Content</p></body></html>"}'
 ```
 
 **Response:**
-Same format as `/extract_from_url`
+The response includes the article HTML in `content`, normalized article
+`text`, normalized `full_page_text`, and `extractor_version`.
 
 ### GET /health
 
@@ -98,6 +101,8 @@ nginx
 ### Environment Variables
 
 - `DISPLAY_ERROR_DETAILS`: Set to `true` to display detailed error information (default: `false`)
+- `ALLOW_REMOTE_FETCH`: Set to `false` to disable `/extract_from_url`
+- `GRABY_WEB_VERSION`: Version string returned by health and extraction responses
 
 ### PHP-FPM Configuration
 
@@ -201,5 +206,4 @@ vendor/bin/phpunit
 
 ## License
 
-This project is provided as-is for internal use.
-
+MIT. See [LICENSE](LICENSE).

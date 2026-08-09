@@ -14,6 +14,9 @@ RUN composer install \
 
 FROM php:8.2-fpm-alpine AS production
 
+ARG GRABY_WEB_VERSION=dev
+ENV GRABY_WEB_VERSION=${GRABY_WEB_VERSION}
+
 RUN apk add --no-cache \
     nginx \
     curl \
@@ -58,4 +61,3 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["nginx", "-g", "daemon off;"]
-
